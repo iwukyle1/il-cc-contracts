@@ -4,3 +4,24 @@
 # district = the community college district number (e.g. 524) or its exact name as shown on the site.
 # unit = Full-time faculty, Adjunct faculty, Professional & technical staff, Support staff, Custodial & maintenance, Police & security
 district,url,title,unit,union
+508,https://ccc.edu/wp-content/uploads/departments_Documents_Human-Resources-Documents_Union-Contracts_1600-Faculty-CBA-2022-2026.pdf,Full-Time Faculty Agreement 2022-2026,Full-time faculty,"Cook County College Teachers Union, Local 1600, AFT"
+508,https://ccc.edu/wp-content/uploads/departments_Documents_Human-Resources-Documents_Union-Contracts_1600-Professionals-CBA-2022-2026.pdf,Professionals Agreement 2022-2026,Professional & technical staff,"Cook County College Teachers Union, Local 1600, AFT"
+508,https://www.ccc.edu/wp-content/uploads/Documents_Internal-Comm_1600-Security-CBA-Final-2025-2028.pdf,Security Officers Agreement 2025-2028,Police & security,"Local 1600, AFT"
+508,https://www.ccc.edu/wp-content/uploads/departments_Documents_Human-Resources-Documents_Union-Contracts_Final-FT-1708-agreement-fully-executed.pdf,Full-Time Clerical and Technical Agreement 2023-2028,Support staff,"Federation of College Clerical and Technical Personnel, Local 1708, AFT"
+508,https://ccc.edu/wp-content/uploads/departments_Documents_Human-Resources-Documents_Union-Contracts_Final-PT-1708-agreement-fully-executed.pdf,Part-Time Hourly and Project Staff Agreement,Support staff,"Federation of College Clerical and Technical Personnel, Local 1708, AFT"
+535,https://atlas.oakton.edu/_pdfs/occfa_2024-2028_final.pdf,Faculty Contract 2024-2028,Full-time faculty,"Oakton College Faculty Association, IEA-NEA"
+535,https://clubs.oakton.edu/_pdfs/afa_contract_final_2021-25.pdf,Adjunct Faculty Contract 2021-2025,Adjunct faculty,"Adjunct Faculty Association, IEA-NEA"
+535,https://www.oakton.edu/_pdfs/csa_2026_28_agreement.pdf,Classified Staff Agreement 2026-2028,Support staff,"Oakton Classified Staff Association, Local 1600"
+535,https://atlas.oakton.edu/_pdfs/2020-2025_fop_contract.pdf,Police Officers Agreement 2020-2025,Police & security,"Metropolitan Alliance of Police, Chapter 795"
+516,https://www.waubonsee.edu/media/10679,Full-Time Faculty Agreement,Full-time faculty,"Waubonsee Community College Faculty Council, Local 604"
+516,https://www.waubonsee.edu/media/10680,Adjunct Faculty (Credit) Agreement 2022-2025,Adjunct faculty,Waubonsee Community College Adjunct Faculty Association
+516,https://www.waubonsee.edu/media/10678,Adjunct Faculty (Adult Education) Agreement,Adjunct faculty,Waubonsee Adjunct Faculty Association - Adult Education
+528,https://mchenry.edu/foia/facultycontract.pdf,Faculty Agreement,Full-time faculty,"McHenry County College Faculty Association, IEA-NEA"
+528,https://www.mchenry.edu/foia/adjunctfacultycontract.pdf,Adjunct Faculty Agreement,Adjunct faculty,"McHenry County College Adjunct Faculty Association, IEA-NEA"
+528,https://mchenry.edu/foia/mccsc_contract.pdf,Staff Council Agreement,Support staff,"McHenry County College Staff Council, Local 1642, IFT-AFT"
+528,https://www.mchenry.edu/foia/police.pdf,Police Officers Agreement,Police & security,"Metropolitan Alliance of Police, Chapter 399"
+506,https://svcc.edu/departments/irp/reporting/_files/employee-contracts/2024-2027-Full-Time-Faculty-Contract.pdf,Full-Time Faculty Contract 2024-2027,Full-time faculty,Sauk Valley Community College Faculty Association
+513,https://www.ivcc.edu/union/IFT_1810_2022-2026_Faculty_Contract.pdf,Faculty Contract 2022-2026,Full-time faculty,"American Federation of Teachers, Local 1810"
+540,https://www.heartland.edu/documents/hfa/HFA-CBA-FY2026-FY2030-V2.pdf,Faculty Agreement 2025-2030,Full-time faculty,"Heartland Faculty Association, Local 6038"
+502,https://cod.edu/about/human-resources/pdf/codfa_agreement.pdf,Faculty Agreement 2023-2027,Full-time faculty,"College of DuPage Faculty Association, IEA-NEA"
+502,https://www.cod.edu/about/humanresources/pdf/pgmc_agreement.pdf,"Painters, Groundskeepers, Mechanics & Carpenters Agreement 2025-2028",Custodial & maintenance,"Classified Staff Association, IEA-NEA"
