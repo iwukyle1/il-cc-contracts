@@ -404,6 +404,8 @@ def crawl_district(g, site_url, prev, manual, now_year, max_pages=MAX_PAGES):
         except Exception as e:
             rec = dict(p, err=str(e)[:120]) if p else (manual_stub(u, info, now_year, type(e).__name__) if info.get("manual") else None)
         if not rec: continue
+        rec = {k: v for k, v in rec.items() if k != "gone"}   # linked again -> no longer 'removed'
+        if info.get("manual"): rec["src"] = "manual"
         if not p: events.append(("new", rec))
         elif p.get("h") and p.get("h") != rec.get("h"): events.append(("updated", rec))
         docs.append(rec)
