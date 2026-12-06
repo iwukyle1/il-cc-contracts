@@ -1,0 +1,6 @@
+# Contract links added by hand. The weekly check always includes these, re-downloads them when they change,
+# and reads their text so contract language can be searched. Use this when the automatic search misses a
+# contract (for example, one posted on the union's own website or inside a board packet).
+# district = the community college district number (e.g. 524) or its exact name as shown on the site.
+# unit = Full-time faculty, Adjunct faculty, Professional & technical staff, Support staff, Custodial & maintenance, Police & security
+district,url,title,unit,union
