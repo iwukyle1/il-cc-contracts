@@ -117,6 +117,16 @@ mark{background:var(--hl);color:inherit;padding:0 2px;border-radius:3px}
 footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 footer p{margin:6px 0;max-width:90ch}
 .credit{color:var(--ink);font-size:15px;margin-top:16px!important;padding-top:14px;border-top:1px solid var(--line)}
+/* calendar, key terms */
+.cal{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.cal li{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.cal li:first-child{border-top:0}
+.cal button{font:600 14px "Public Sans",system-ui,sans-serif;background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;text-align:left}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.filters select{font:14px "Public Sans",system-ui,sans-serif;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+.kt td{white-space:normal;vertical-align:top;text-align:left;min-width:220px;font-size:13px;line-height:1.45}
+.kt td p{margin:0 0 6px}
+.wide{grid-column:1/-1}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}
 @media print{
@@ -156,6 +166,7 @@ footer p{margin:6px 0;max-width:90ch}
   <div class="tabs" role="tablist">
     <button role="tab" id="t-cards" aria-selected="true" aria-controls="p-cards">Districts</button>
     <button role="tab" id="t-cmp" aria-selected="false" aria-controls="p-cmp">Compare</button>
+    <button role="tab" id="t-terms" aria-selected="false" aria-controls="p-terms">Key contract terms</button>
     <button role="tab" id="t-lang" aria-selected="false" aria-controls="p-lang">Search contracts</button>
   </div>
   <section id="p-cards" role="tabpanel" aria-labelledby="t-cards"><div class="cards" id="cards"></div></section>
@@ -163,6 +174,11 @@ footer p{margin:6px 0;max-width:90ch}
     <div class="acts" style="margin:0 0 12px"><button class="btn" id="toCsv" type="button">Download as spreadsheet (CSV)</button><button class="btn" type="button" onclick="print()">Print</button></div>
     <div class="tblwrap"><table id="cmp"></table></div>
     <p class="note">Green = the most favorable value among the districts shown (more full-time faculty, higher pay and instructional spending, lower tuition); red = the least favorable.</p>
+  </section>
+  <section id="p-terms" role="tabpanel" aria-labelledby="t-terms" hidden>
+    <p class="note" style="margin:0 0 12px">Pulled automatically from the text of each district’s posted contracts: the passages most likely to state raises, salaries, adjunct and overload pay, insurance, leave and teaching load. Always check the page — click “page ↗” to open the contract there.</p>
+    <div class="filters"><label>Contract: <select id="ktUnit"></select></label></div>
+    <div class="tblwrap"><table id="kt" class="kt"></table></div>
   </section>
   <section id="p-lang" role="tabpanel" aria-labelledby="t-lang" hidden>
     <form class="qbar" id="qform"><label class="vh" for="lq">Words or phrase to find</label>
@@ -174,6 +190,12 @@ footer p{margin:6px 0;max-width:90ch}
 </div>
 
 <div class="intro" id="intro">
+  <div class="panel wide">
+    <h2>Bargaining calendar: contracts that expire soon</h2>
+    <div class="filters"><select id="calWhen" aria-label="When"></select><select id="calUnit" aria-label="Employee group"></select></div>
+    <p class="note" id="calN" style="margin:0 0 8px"></p>
+    <ul class="cal" id="cal"></ul>
+  </div>
   <div class="panel">
     <h2>Recently posted or updated contracts</h2>
     <ul class="feed" id="feed"><li>Loading…</li></ul>
@@ -185,6 +207,7 @@ footer p{margin:6px 0;max-width:90ch}
       <li><b>Union contracts</b> the college posts online — full-time faculty, adjunct faculty, support, professional-technical, custodial and police — with their years, the union, and whether they’re current.</li>
       <li><b>Faculty:</b> how many teach full time and how many part time (adjunct), students per faculty member, and average full-time salary by rank.</li>
       <li><b>Money:</b> in-district tuition, spending on instruction per student, the share of spending that goes to pay and benefits, state and property-tax funding, and reserves.</li>
+      <li><b>Key contract terms</b> pulled from the contracts (raises, adjunct pay per credit hour, overload pay, insurance, load), and a <b>bargaining calendar</b> of contracts expiring soon.</li>
       <li><b>Compare</b> any set of colleges in one table, download it, and <b>search contract language</b> (“overload”, “office hours”) across all of them.</li>
     </ul>
   </div>
@@ -229,7 +252,7 @@ async function boot() {
   if (CON.checked) bits.push(`Contracts last checked ${dateFmt(CON.checked)}`);
   if (y.enr) bits.push(`IPEDS data: enrollment fall ${y.enr}, faculty salaries ${y.sal}–${String(y.sal+1).slice(2)}, staff counts fall ${y.eap}, tuition ${y.tui}–${String(y.tui+1).slice(2)}, finances fiscal ${y.fin}`);
   $("#asof").textContent = bits.length ? bits.join(" · ") + "." : "";
-  feed(); fromHash(); render();
+  feed(); calendar(); fromHash(); render();
 }
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 
@@ -278,10 +301,95 @@ $("#comp").onclick = () => {          // closest in size (full-time-equivalent s
     .slice(0,5).forEach(g=>add(g,true));
 };
 
+// ---------------------------------------------------------------- bargaining calendar
+function calendar() {
+  const units = [...new Set(Object.values(CON.d||{}).flatMap(c=>(c.docs||[]).filter(d=>d.k==="cba").map(d=>d.unit)))].sort((a,b)=>UNIT_ORDER.indexOf(a)-UNIT_ORDER.indexOf(b));
+  $("#calWhen").innerHTML = [[syEnd,`Expiring June ${syEnd} (bargaining now)`],[syEnd+1,`Expiring ${syEnd+1}`],[0,`Expired, no newer contract posted`]].map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
+  $("#calUnit").innerHTML = `<option value="">All employee groups</option>` + units.map(u=>`<option>${esc(u)}</option>`).join("");
+  ["#calWhen","#calUnit"].forEach(x=>$(x).onchange = calList);
+  calList();
+}
+function calList() {
+  const w = +$("#calWhen").value, u = $("#calUnit").value, out = [];
+  for (const [g, rec] of Object.entries(CON.d||{})) {
+    const v = D[g]; if (!v) continue;
+    const docs = (rec.docs||[]).filter(d=>!d.gone && d.k==="cba" && d.y);
+    const byUnit = {};
+    for (const d of docs) if (!byUnit[d.unit] || d.y[1] > byUnit[d.unit].y[1]) byUnit[d.unit] = d;   // newest contract per group
+    for (const d of Object.values(byUnit)) {
+      if (u && d.unit!==u) continue;
+      const end = d.y[1];
+      if (w ? end===w : end<syEnd) out.push([v.c, v.n, g, d]);
+    }
+  }
+  out.sort((a,b)=>a[1].localeCompare(b[1]));
+  $("#calN").textContent = `${out.length} contract${out.length===1?"":"s"} · from the contracts posted on college websites (years read from each document).`;
+  $("#cal").innerHTML = out.slice(0,400).map(([cty,n,g,d])=>`<li><button type="button" data-g="${g}">${esc(n)}</button> — ${esc(d.unit)} ${d.y[0]}–${d.y[1]} <small style="color:var(--mute)">${esc(cty||"")}</small></li>`).join("") || `<li style="color:var(--mute)">None found.</li>`;
+  $("#cal").querySelectorAll("button").forEach(b=>b.onclick=()=>add(b.dataset.g,true));
+}
+
+// ---------------------------------------------------------------- key contract terms
+const NUMW = "(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|twenty)";
+const TERMS = [
+  ["Raises", /\b(increase[ds]?|raise|adjust\w*)\b[^.]{0,120}?\d+(\.\d+)?\s?%|\d+(\.\d+)?\s?%[^.]{0,80}?\b(increase|raise)\b/gi],
+  ["Salary / base pay", /\b(salar(y|ies)|base pay|minimum)\b[^.]{0,80}?\$\s?\d{2},\d{3}|\$\s?\d{2},\d{3}(\.\d\d)?[^.]{0,60}?\bsalar(y|ies)\b/gi],
+  ["Adjunct pay (per credit/contact hour)", /\$\s?\d{2,4}(\.\d\d)?[^.]{0,40}?\bper\s+(credit|contact|lecture|semester|load|equated)[\s-]+(hour|hr|unit)|\bper\s+(credit|contact|lecture)[\s-]+hour\b[^.]{0,60}?\$\s?\d{2,4}/gi],
+  ["Overload / extra teaching", /\boverload\b[^.]{0,140}?(\$\s?\d|\d+(\.\d+)?\s?%)/gi],
+  ["Health insurance", /\b(percent(age)?|%)\s+of\s+(the\s+)?([^.]{0,40}?)premium[^.]{0,160}|\bpremium[^.]{0,160}?\d+(\.\d+)?\s?%|\d+(\.\d+)?\s?%[^.]{0,100}?\b(premium|single coverage|family coverage|employee only|employee \+)/gi],
+  ["Sick days", new RegExp(`\\b${NUMW}\\s*(\\(\\d+\\)\\s*)?(full\\s+|paid\\s+|working\\s+)?(days?|workdays?)[^.]{0,50}?\\bsick|\\bsick\\s+(leave|days?)\\b[^.]{0,160}?\\b${NUMW}\\s*(\\(\\d+\\)\\s*)?(days?|hours)`, "gi")],
+  ["Personal days", new RegExp(`\\b${NUMW}\\s*(\\(\\d+\\)\\s*)?(full\\s+|paid\\s+|working\\s+)?days?[^.]{0,50}?\\bpersonal|\\bpersonal\\s+(leave|business|days?)\\b[^.]{0,160}?\\b${NUMW}\\s*(\\(\\d+\\)\\s*)?days?`, "gi")],
+  ["Retirement incentive", /\bretire\w*\b[^.]{0,160}?(\d+(\.\d+)?\s?%|\$\s?\d)/gi],
+  ["Teaching load / class size", /\b(teaching load|full[\s-]time load|load of|contact hours per|class size|maximum (class )?enrollment)\b[^.]{0,140}?\d+/gi],
+];
+function snippets(t, re, n=2, pref) {
+  const cand = []; re.lastIndex = 0; let m, seen = 0;
+  while ((m = re.exec(t)) && cand.length < 120 && seen < 1500) { seen++;
+    const i = m.index, a = Math.max(0, t.lastIndexOf(" ", i-60)), b = Math.min(t.length, i+Math.min(m[0].length,260)+90);
+    const ctx = t.slice(a,b);
+    if (/\.{4,}|(\s\d+\s+){4,}/.test(ctx)) continue;           // skip table-of-contents lines
+    const score = pref ? (pref[0].test(ctx)?2:0) - (pref[1]&&pref[1].test(ctx)?3:0) : 0;
+    if (score < 0) continue;
+    cand.push({i, a, b, m:m[0], score});
+  }
+  const out = [];
+  for (const c of cand.sort((x,y)=>y.score-x.score||x.i-y.i)) {
+    if (out.length>=n) break; if (out.some(o=>Math.abs(o.i-c.i)<300)) continue;
+    const page = (t.slice(0,c.i).match(/\f/g)||[]).length+1, k = Math.min(c.m.length,260);
+    out.push({i:c.i, page, html: esc((c.a?"…":"")+t.slice(c.a,c.i)) + "<mark>"+esc(c.m.slice(0,260))+"</mark>" + esc(t.slice(c.i+k,c.b)) + "…"});
+  }
+  return out.sort((x,y)=>x.i-y.i);
+}
+const PREF = {"Raises":[/salar|wage|schedule|base|step|pay\b/i,/premium|insurance|retire|SURS|TRS|cost/i],
+  "Health insurance":[/board|employer|district|college|employee|single|family/i,/retire|SURS|TRS|disability|post-retirement/i],
+  "Retirement incentive":[/incentive|bonus|notice/i,null]};
+async function keyTerms() {
+  const units = [...new Set(sel.flatMap(g=>(CON.d?.[g]?.docs||[]).filter(d=>d.k==="cba"&&d.txt&&!d.gone).map(d=>d.unit)))].sort((a,b)=>UNIT_ORDER.indexOf(a)-UNIT_ORDER.indexOf(b));
+  const us = $("#ktUnit"), keep = us.value;
+  us.innerHTML = units.map(u=>`<option>${esc(u)}</option>`).join("") || "<option>Full-time faculty</option>";
+  if (units.includes(keep)) us.value = keep;
+  us.onchange = keyTerms;
+  const unit = us.value;
+  $("#kt").innerHTML = `<tbody><tr><td>Reading contracts…</td></tr></tbody>`;
+  const cols = [];
+  for (const g of sel) {
+    const d = (CON.d?.[g]?.docs||[]).filter(d=>d.k==="cba"&&d.txt&&!d.gone&&d.unit===unit&&d.h).sort((a,b)=>(b.y?.[1]||0)-(a.y?.[1]||0))[0];
+    const t = d ? await loadText(d.h) : null;
+    cols.push([g, d, t]);
+  }
+  const isPdf = d => /\.pdf(\?|$)|DownloadPDF/i.test(d.u);
+  let h = `<thead><tr><th>Term</th>${cols.map(([g,d])=>`<th>${esc(D[g].n)}${d?`<br><small style="font-weight:400">${d.y?d.y[0]+"–"+d.y[1]:""} <a href="${esc(d.u)}" target="_blank" rel="noopener">contract ↗</a></small>`:""}</th>`).join("")}</tr></thead><tbody>`;
+  for (const [lab, re] of TERMS) {
+    h += `<tr><td><b>${lab}</b></td>` + cols.map(([g,d,t]) => { if (!t) return `<td>${d?"Not searchable":"No "+esc(unit.toLowerCase())+" contract on file"}</td>`;
+      const sn = snippets(t, re, 2, PREF[lab]);
+      return `<td>${sn.length ? sn.map(x=>`<p>${x.html.replace(/\f/g," ").replace(/\s+/g," ")} <a href="${esc(d.u)}${isPdf(d)?"#page="+x.page:""}" target="_blank" rel="noopener">page ${x.page} ↗</a></p>`).join("") : '<span style="color:var(--mute)">Not found — try Search contracts</span>'}</td>`; }).join("") + "</tr>";
+  }
+  $("#kt").innerHTML = h + "</tbody>";
+}
+
 // ---------------------------------------------------------------- tabs
-const TABS = ["cards","cmp","lang"];
+const TABS = ["cards","cmp","terms","lang"];
 TABS.forEach(t => $("#t-"+t).onclick = () => tab(t));
-function tab(t) { TABS.forEach(x => { $("#t-"+x).setAttribute("aria-selected", x===t); $("#p-"+x).hidden = x!==t; }); if (t==="lang") langChips(); }
+function tab(t) { TABS.forEach(x => { $("#t-"+x).setAttribute("aria-selected", x===t); $("#p-"+x).hidden = x!==t; }); if (t==="lang") langChips(); if (t==="terms") keyTerms(); }
 
 // ---------------------------------------------------------------- render
 function ip(g, k, row) { const r = row || IP.d[g]; return r && k in K ? r[K[k]] : null; }
@@ -295,6 +403,7 @@ function render() {
   $("#cards").innerHTML = sel.map(card).join("");
   compare();
   if (!$("#p-lang").hidden) langChips();
+  if (!$("#p-terms").hidden) keyTerms();
 }
 function status(y) {
   if (!y) return "";
