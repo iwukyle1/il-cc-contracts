@@ -50,7 +50,8 @@ EXCLUDE = re.compile(
     rf"bus{SP}(service|transportation){SP}contract|joint{SP}agreement|cooperative{SP}agreement|vendor|"
     rf"contracts?{SP}(over|in{SP}excess|exceeding|list)|listing{SP}of{SP}contracts|\$25|25,?000|\bfoia\b|"
     rf"athletic|coaching{SP}agreement{SP}form|facility{SP}use|rental|lunch|menu|calendar|handbook|"
-    rf"technology{SP}(use|agreement)|device{SP}agreement|chromebook|volunteer|tuition|enrollment|registration", re.I)
+    rf"technology{SP}(use|agreement)|device{SP}agreement|chromebook|volunteer|tuition|enrollment|registration|"
+    rf"telework|tenure|\bpolic(y|ies)\b", re.I)
 NAV_STRONG = re.compile(
     rf"bargain|negotiat|contract|agreement|union|labor|transparen|required{SP}(web{SP})?postings?|public{SP}postings?|"
     rf"mandated|accountability|disclosure|compensation|human{SP}resources|\bhr\b|personnel|business{SP}(office|services)|"
@@ -357,6 +358,8 @@ def check_doc(sess, url, info, prev, now_year):
         t = title_of(text, t or url.rsplit("/", 1)[-1])
     elif has_text and not re.search(r"agreement|contract|cba|bargain", t, re.I):
         t = f"{t} – {title_of(text, '')}"           # e.g. "Faculty" -> "Faculty – Agreement between ..."
+    if not info.get("manual") and EXCLUDE.search(t[:160]) and not CBA_STRONG.search(t[:160]):
+        return None                                   # e.g. "Telework Policy", "recommendation to grant tenure"
     rec = {
         "u": url, "t": t[:160], "k": kind,
         "unit": info.get("unit") or ("Administrator" if kind == "admin" else unit_of(t, text)),
@@ -405,7 +408,11 @@ def crawl_district(g, site_url, prev, manual, now_year, max_pages=MAX_PAGES):
             rec = dict(p, err=str(e)[:120]) if p else (manual_stub(u, info, now_year, type(e).__name__) if info.get("manual") else None)
         if not rec: continue
         rec = {k: v for k, v in rec.items() if k != "gone"}   # linked again -> no longer 'removed'
-        if info.get("manual"): rec["src"] = "manual"
+        tt = rec.get("t", "")[:160]
+        if not info.get("manual") and EXCLUDE.search(tt) and not CBA_STRONG.search(tt): continue
+        if info.get("manual"):                        # what was typed in contracts_manual.csv wins
+            rec["src"] = "manual"
+            rec.update({k: info[k] for k in ("t", "unit", "un") if info.get(k)})
         if not p: events.append(("new", rec))
         elif p.get("h") and p.get("h") != rec.get("h"): events.append(("updated", rec))
         docs.append(rec)
