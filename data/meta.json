@@ -1,5 +1,6 @@
 {
  "changes": [
+  "2026-12-07 News: searched 39 districts; kept 2 spending-problem and 17 good-news headlines; 2 districts have spending stories, 13 have good news about staff",
   "2026-12-07 News: searched 39 districts, kept 3 headlines; 3 districts have stories",
   "2026-12-07 News: searched 39 districts, kept 3 headlines; 3 districts have stories",
   "2026-12-07 IELRB: read 168 new documents; 16 matched to 8 districts",
@@ -43,5 +44,5 @@
   "tui": 2023
  },
  "news_checked": 39,
- "updated": "2026-12-07T20:59:20Z"
+ "updated": "2026-12-07T21:15:26Z"
 }
