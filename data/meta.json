@@ -1,5 +1,12 @@
 {
  "changes": [
+  "2026-12-07 IELRB: read 168 new documents; 16 matched to 8 districts",
+  "2026-12-07 IPEDS history: added 2018 (finance 2017, salaries 2018)",
+  "2026-12-07 IPEDS history: added 2019 (finance 2018, salaries 2019)",
+  "2026-12-07 IPEDS history: added 2020 (finance 2019, salaries 2020)",
+  "2026-12-07 IPEDS history: added 2021 (finance 2020, salaries 2021)",
+  "2026-12-07 IPEDS history: added 2022 (finance 2021, salaries 2022)",
+  "2026-12-07 IPEDS history: added 2023 (finance 2022, salaries 2023)",
   "2026-12-07 IELRB: read 168 new documents; 29 matched to 10 districts",
   "2026-12-07 ICCB salary report FY2022: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
   "2026-12-07 ICCB salary report FY2023: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
@@ -33,5 +40,5 @@
   "sal": 2024,
   "tui": 2023
  },
- "updated": "2026-12-07T16:50:14Z"
+ "updated": "2026-12-07T17:37:45Z"
 }
