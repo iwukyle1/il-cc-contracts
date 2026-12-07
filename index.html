@@ -87,6 +87,12 @@ h1{font-size:clamp(28px,4.6vw,46px);line-height:1.04;margin:0 0 10px;font-weight
 .stat .v{font-size:21px;font-weight:800;line-height:1.25;margin-top:2px}
 .stat .c{font-size:12px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+ul.plain{margin:.3rem 0 .4rem;padding-left:1.1rem;font-size:.9rem;line-height:1.5}
+table.trend{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.trend th,table.trend td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.trend th:first-child,table.trend td:first-child{text-align:left}
+table.trend thead th{font-size:12px;color:var(--mute);font-weight:600}
+.tscroll{overflow-x:auto}
 /* compare */
 .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -233,17 +239,23 @@ const REPO = (() => { const h=location.hostname, p=location.pathname.split("/").
   return h.endsWith(".github.io") && p.length ? h.split(".")[0]+"/"+p[0] : "iwukyle1/il-cc-contracts"; })();
 const UNIT_ORDER = ["Full-time faculty","Adjunct faculty","Professional & technical staff","Support staff","Custodial & maintenance","Police & security","Other / not sure","Administrator"];
 const RANKS = [["sal1","Professor"],["sal2","Associate professor"],["sal3","Assistant professor"],["sal4","Instructor"],["sal5","Lecturer"],["sal6","No academic rank"]];
-let D, IP, K, CON, CHG, META, MED = {}, sel = [];
+let D, IP, K, CON, CHG, META, ICC, IPH, IEL, MED = {}, sel = [];
 const now = new Date(), syEnd = now.getMonth() >= 6 ? now.getFullYear()+1 : now.getFullYear();
 
 async function j(u, d) { try { const r = await fetch(u, {cache:"no-cache"}); if(!r.ok) throw 0; return await r.json(); } catch { return d; } }
 
 async function boot() {
-  [D, IP, CON, CHG, META] = await Promise.all([j("data/districts.json",{}), j("data/ipeds.json",{k:[],d:{}}),
-    j("data/contracts.json",{d:{}}), j("data/changes.json",[]), j("data/meta.json",{})]);
+  [D, IP, CON, CHG, META, ICC, IPH, IEL] = await Promise.all([j("data/districts.json",{}), j("data/ipeds.json",{k:[],d:{}}),
+    j("data/contracts.json",{d:{}}), j("data/changes.json",[]), j("data/meta.json",{}),
+    j("data/iccb.json",{y:{}}), j("data/ipeds_hist.json",{y:{}}), j("data/ielrb.json",{d:{}})]);
   K = Object.fromEntries((IP.k||[]).map((k,i)=>[k,i]));
   for (const k of Object.keys(K)) {
     const vs = Object.values(IP.d).map(r=>r[K[k]]).filter(v=>v!=null).sort((a,b)=>a-b);
+    MED[k] = vs.length ? vs[Math.floor(vs.length/2)] : null;
+  }
+  ICC.fy = Object.keys(ICC.y||{}).sort().pop();
+  for (const [k, f] of Object.entries(ICCK)) {                   // medians of the ICCB figures
+    const vs = Object.keys(D).map(g=>f(g, ICC.fy)).filter(v=>v>0).sort((a,b)=>a-b);
     MED[k] = vs.length ? vs[Math.floor(vs.length/2)] : null;
   }
   for (const [g,v] of Object.entries(D)) v.key = norm(`${v.n} ${v.cn.join(" ")} ${v.c} county district ${g}`);
@@ -447,6 +459,66 @@ function rankTable(g, row) {
   if (!rs.length) return "";
   return `<table class="ranks"><tbody>${rs.map(([k,l])=>`<tr><td>${l}</td><td class="num"><b>${money(ip(g,k,row))}</b></td><td class="num" style="color:var(--mute)">${MED[k]!=null?"IL median "+money(MED[k]):""}</td></tr>`).join("")}</tbody></table>`;
 }
+// ---------------------------------------------------------------- ICCB salary report, trends, labor board
+const icc = (g, fy, t, i) => { const r = ICC.y?.[fy]?.[t]?.[g]; return r && r[i]>0 ? r[i] : null; };
+const ICCK = {                                                    // key -> (district, fiscal year) -> value
+  i_avg: (g,y) => icc(g,y,"t2",6), i_med: (g,y) => icc(g,y,"t2",3), i_low: (g,y) => icc(g,y,"t2",1), i_high: (g,y) => icc(g,y,"t2",5),
+  i_ma0: (g,y) => icc(g,y,"t7",0), i_ma5: (g,y) => icc(g,y,"t7",1), i_top: (g,y) => icc(g,y,"t7",3),
+  i_pt: (g,y) => icc(g,y,"t5",0), i_ov: (g,y) => icc(g,y,"t5",1),
+  i_pres: (g,y) => icc(g,y,"adm",0), i_cfo: (g,y) => icc(g,y,"adm",2), i_cao: (g,y) => icc(g,y,"adm",3),
+  i_radm: (g,y) => ICC.y?.[y]?.t19?.[g]?.[0] ?? null, i_rfac: (g,y) => ICC.y?.[y]?.t19?.[g]?.[1] ?? null,
+  i_rpro: (g,y) => ICC.y?.[y]?.t19?.[g]?.[2] ?? null, i_rcls: (g,y) => ICC.y?.[y]?.t19?.[g]?.[3] ?? null,
+  i_padm: (g,y) => icc(g,y,"t21",0), i_ppro: (g,y) => icc(g,y,"t21",1), i_pcls: (g,y) => icc(g,y,"t21",2)
+};
+const iv = (k, g, y=ICC.fy) => ICCK[k](g, y);
+const chg = (a, b) => a && b ? (b/a-1)*100 : null;
+const sgn = v => v==null ? "—" : (v>0?"+":"")+fmt(v,1)+"%";
+function iccbHtml(g) {
+  const fy = ICC.fy; if (!fy || iv("i_avg",g)==null && iv("i_pres",g)==null) return "";
+  const fl = `FY ${fy}`, ys = Object.keys(ICC.y).sort(), y0 = ys[0];
+  const a = [], b = [], c = [];
+  a.push(stat("Average full-time faculty salary", money(iv("i_avg",g)), med("i_avg",money) + " · 9-month base"));
+  a.push(stat("Full-time faculty salary range", iv("i_low",g)?`${money(iv("i_low",g))}–${money(iv("i_high",g))}`:"—", iv("i_med",g)?`median ${money(iv("i_med",g))}`:""));
+  a.push(stat("Master’s degree, starting salary", money(iv("i_ma0",g)), med("i_ma0",money)));
+  a.push(stat("Highest salary on the schedule", money(iv("i_top",g)), "doctorate, maximum experience"));
+  a.push(stat("Part-time faculty pay per credit hour", money(iv("i_pt",g)), med("i_pt",money)));
+  a.push(stat("Full-time overload rate per credit hour", money(iv("i_ov",g)), med("i_ov",money)));
+  b.push(stat("President (district executive officer)", money(iv("i_pres",g)), med("i_pres",money)));
+  b.push(stat("Chief finance officer", money(iv("i_cfo",g)), med("i_cfo",money)));
+  b.push(stat("Chief academic officer", money(iv("i_cao",g)), med("i_cao",money)));
+  b.push(stat(`Average administrator pay, FY ${fy-1}`, money(iv("i_padm",g)), "total actually paid"));
+  b.push(stat(`Average other professional pay, FY ${fy-1}`, money(iv("i_ppro",g)), "total actually paid"));
+  b.push(stat(`Average classified staff pay, FY ${fy-1}`, money(iv("i_pcls",g)), "total actually paid"));
+  const r = [["Administrators","i_radm"],["Teaching faculty","i_rfac"],["Other professionals","i_rpro"],["Classified staff","i_rcls"]];
+  c.push(...r.map(([l,k]) => stat(`Average raise, ${l.toLowerCase()}`, iv(k,g)!=null?fmt(iv(k,g),1)+"%":"—", med(k,v=>fmt(v,1)+"%"))));
+  const rows = ys.map(y => `<tr><td>FY ${y}</td><td>${money(iv("i_avg",g,y))}</td><td>${money(iv("i_pres",g,y))}</td><td>${iv("i_rfac",g,y)!=null?fmt(iv("i_rfac",g,y),1)+"%":"—"}</td><td>${iv("i_radm",g,y)!=null?fmt(iv("i_radm",g,y),1)+"%":"—"}</td><td>${money(iv("i_pt",g,y))}</td></tr>`).join("");
+  const gf = chg(iv("i_avg",g,y0), iv("i_avg",g)), gp = chg(iv("i_pres",g,y0), iv("i_pres",g));
+  const line = gf!=null && gp!=null ? `<p class="note"><b>Since FY ${y0}:</b> average full-time faculty salary ${sgn(gf)}, president’s salary ${sgn(gp)}.</p>` : "";
+  return `<div class="sec"><h3>Pay and raises <small>ICCB Salary Report ${fl}</small></h3>
+    <div class="stats">${a.join("")}</div>
+    <h4 style="margin:14px 0 6px;font-size:14px">Top administrators</h4><div class="stats">${b.join("")}</div>
+    <h4 style="margin:14px 0 6px;font-size:14px">Average raise this year</h4><div class="stats">${c.join("")}</div>
+    <div class="tscroll"><table class="trend"><thead><tr><th>Year</th><th>Avg. full-time faculty</th><th>President</th><th>Faculty raise</th><th>Admin. raise</th><th>Part-time per credit hour</th></tr></thead><tbody>${rows}</tbody></table></div>${line}
+    <p class="note">From the Illinois Community College Board’s annual <a href="${esc(ICC.src?.[fy]||"https://www.iccb.org/")}" target="_blank" rel="noopener">Salary Report ↗</a> (Tables 2, 5, 7, 16, 19, 21), read automatically. Faculty salaries are 9-month contractual base pay; administrator salaries are annual. Individual salaries for every administrator and faculty member are in ICCB’s <a href="https://iccbdbsrv.iccb.org/salarysearch/" target="_blank" rel="noopener">salary and benefits portal ↗</a>.</p></div>`;
+}
+function ccTrendHtml(g) {
+  const ys = Object.keys(IPH.y||{}).sort().filter(y => IPH.y[y][g]);
+  if (!ys.length) return "";
+  const KK = Object.fromEntries((IPH.k||IP.k||[]).map((k,i)=>[k,i]));
+  const rowOf = (y, r) => { const v = k => r?.[KK[k]] ?? null;
+    return `<tr><td>${y}</td><td>${fmt(v("fte"))}</td><td>${v("ptpct")!=null?fmt(v("ptpct"),1)+"%":"—"}</td><td>${money(v("sal"))}</td><td>${money(v("tuifee"))}</td><td>${bigMoney(v("tuitrev"))}</td><td>${bigMoney(v("local"))}</td><td>${bigMoney(v("state"))}</td><td>${bigMoney(v("netpos"))}</td></tr>`; };
+  const cy = IP.yrs?.enr, rows = ys.map(y => rowOf(y, IPH.y[y][g])).join("") + (cy && !IPH.y[cy] ? rowOf(String(cy), IP.d[g]) : "");
+  return `<div class="sec"><h3>Trends <small>IPEDS, by fall enrollment year</small></h3>
+    <div class="tscroll"><table class="trend"><thead><tr><th>Year</th><th>FTE students</th><th>% faculty part time</th><th>Avg. FT faculty salary</th><th>Tuition &amp; fees</th><th>Tuition revenue</th><th>Property taxes</th><th>State funding</th><th>Net position</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Each row uses that year’s IPEDS surveys (finance figures are for the fiscal year ending the next June). Look for revenue rising faster than spending on faculty, or a growing share of part-time faculty.</p></div>`;
+}
+function ielrbHtml(g) {
+  const r = IEL.d?.[g];
+  const emma = `<a href="https://emma.msrb.org/" target="_blank" rel="noopener">Bonds, credit ratings &amp; audited financial statements filed with investors (EMMA) ↗</a> — search for the college’s name.`;
+  const li = (r||[]).slice(0, 25).map(x => `<li>${esc(x[0]||"")} · ${esc(x[1])}${x[2]?` · ${esc(x[2])}`:""} · <a href="${esc(x[3])}" target="_blank" rel="noopener">PDF ↗</a></li>`).join("");
+  return `<div class="sec"><h3>Labor board records and disclosures <small>IELRB · EMMA</small></h3>${li?`<ul class="plain">${li}</ul>`:'<p class="note">No Illinois Educational Labor Relations Board decisions, awards or posted offers name this college.</p>'}
+    <p class="note">${li?"Decisions, arbitration awards and posted final offers from the IELRB that name this college, matched automatically — open each to confirm. ":""}${emma}</p></div>`;
+}
 function card(g) {
   const v = D[g], w = CON.d?.[g]?.w, y = IP.yrs || {};
   const nav = v.col.map((u,i)=>`<a class="btn" href="https://nces.ed.gov/collegenavigator/?id=${u}" target="_blank" rel="noopener">${v.col.length>1?esc(v.cn[i].replace(/ College$/,"")):"College Navigator"} ↗</a>`).join("");
@@ -477,7 +549,10 @@ function card(g) {
       <div class="stats" style="margin-top:12px">${s.join("")}</div>${multi}</div>
     <div class="sec"><h3>Full-time faculty salary by rank <small>${y.sal?`${y.sal}–${String(y.sal+1).slice(2)}`:""}</small></h3>${rankTable(g) || '<p class="note">Not reported.</p>'}
       <p class="note">Average for full-time instructional staff, all contract lengths. Ranks are as each college reports them; many colleges use “no academic rank.”</p></div>
+    ${iccbHtml(g)}
     <div class="sec"><h3>Money <small>${y.fin?`fiscal ${y.fin}`:""}</small></h3><div class="stats">${m.join("")}</div></div>
+    ${ccTrendHtml(g)}
+    ${ielrbHtml(g)}
   </article>`;
 }
 
@@ -498,6 +573,12 @@ const CMP = [
   ["FTE students per full-time faculty", g => ip(g,"fteper"), v=>fmt(v,1), "low"],
   ["Pay"],
   ["Average full-time faculty salary", g => ip(g,"sal"), money, "high"],
+  ["Avg. full-time faculty salary (ICCB)", g => iv("i_avg",g), money, "high"],
+  ["Master’s starting salary (ICCB)", g => iv("i_ma0",g), money, "high"],
+  ["Part-time pay per credit hour (ICCB)", g => iv("i_pt",g), money, "high"],
+  ["Faculty raise this year (ICCB)", g => iv("i_rfac",g), v=>fmt(v,1)+"%", "high"],
+  ["Administrator raise this year (ICCB)", g => iv("i_radm",g), v=>fmt(v,1)+"%", ""],
+  ["President’s salary (ICCB)", g => iv("i_pres",g), money, ""],
   ...RANKS.map(([k,l]) => [l, g => ip(g,k), money, "high"]),
   ["Money"],
   ["In-district tuition & fees", g => ip(g,"tuifee"), money, "low"],
@@ -512,7 +593,7 @@ const CMP = [
   ["Net position", g => ip(g,"netpos"), bigMoney, ""],
   ["Net position as % of a year’s spending", g => ip(g,"netpospct"), pct, ""],
 ];
-const MEDKEY = {"% of faculty part time":"ptpct","Students per faculty member":"sfr","FTE students per full-time faculty":"fteper","Average full-time faculty salary":"sal","In-district tuition & fees":"tuifee","Per credit hour (part time)":"credhr","Instruction spending per FTE student":"instrfte","Total spending per FTE student":"totfte","Share of spending on instruction":"instrpct","Share on salaries & benefits":"salben","Net position as % of a year’s spending":"netpospct",...Object.fromEntries(RANKS.map(([k,l])=>[l,k]))};
+const MEDKEY = {"Avg. full-time faculty salary (ICCB)":"i_avg","Master’s starting salary (ICCB)":"i_ma0","Part-time pay per credit hour (ICCB)":"i_pt","Faculty raise this year (ICCB)":"i_rfac","Administrator raise this year (ICCB)":"i_radm","President’s salary (ICCB)":"i_pres","% of faculty part time":"ptpct","Students per faculty member":"sfr","FTE students per full-time faculty":"fteper","Average full-time faculty salary":"sal","In-district tuition & fees":"tuifee","Per credit hour (part time)":"credhr","Instruction spending per FTE student":"instrfte","Total spending per FTE student":"totfte","Share of spending on instruction":"instrpct","Share on salaries & benefits":"salben","Net position as % of a year’s spending":"netpospct",...Object.fromEntries(RANKS.map(([k,l])=>[l,k]))};
 function cur(g, unit) {
   const d = (CON.d?.[g]?.docs||[]).filter(d=>!d.gone && d.k==="cba" && d.unit===unit).sort((a,b)=>(b.y?.[1]||0)-(a.y?.[1]||0))[0];
   return d ? (d.y ? `${d.y[0]}–${d.y[1]}` : "posted, years unclear") : "not found";

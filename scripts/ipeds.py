@@ -155,3 +155,56 @@ def update_ipeds(meta, dry=False):
     meta["ipeds_years"] = yrs
     return [f"IPEDS figures updated (enrollment {yrs['enr']}, salaries {yrs['sal']}, staff {yrs['eap']}, "
             f"tuition {yrs['tui']}, finance {yrs['fin']}) for {len(d)} districts"]
+
+
+# ----------------------------------------------------------------- history (trends)
+def eap_year(ids, yr):
+    """Faculty counts for one past fall, from NCES's Employees by Assigned Position file ({} if not found)."""
+    try:
+        r = requests.get(f"{NCES}EAP{yr}.zip", headers=UA, timeout=180)
+        if r.status_code != 200 or r.content[:2] != b"PK": return {}
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        names = [n for n in z.namelist() if n.lower().endswith(".csv")]
+        name = ([n for n in names if "_rv" in n.lower()] or names)[0]
+        out = {}
+        for row in csv.DictReader(io.TextIOWrapper(z.open(name), encoding="latin-1")):
+            u = (row.get("UNITID") or "").strip()
+            if u not in ids: continue
+            cat = (row.get("EAPCAT") or "").strip()
+            if cat not in ("21000", "10000"): continue
+            n = lambda k: int(float(row.get(k) or 0) or 0) if (row.get(k) or "").strip() else 0
+            o = out.setdefault(u, [0, 0, 0, 0])
+            if cat == "21000": o[0], o[1] = n("EAPFT"), n("EAPPT")
+            else: o[2], o[3] = n("EAPFT"), n("EAPPT")
+        return out
+    except Exception as e:
+        log(f"  EAP{yr}: {e}")
+        return {}
+
+def update_ipeds_hist(meta, dry=False, back=6):
+    """The same IPEDS figures for each of the last few years, so the site can show trends
+    (enrollment, adjunct share, tuition, state/local/tuition revenue, salaries). Each year is fetched once."""
+    cur = load("ipeds.json", {})
+    yrs0 = cur.get("yrs")
+    if not yrs0: return []
+    dist = load("districts.json", {})
+    ids = {u for d in dist.values() for u in d["col"]}
+    H = load("ipeds_hist.json", {"k": KEYS, "y": {}, "yrs": {}})
+    out = []
+    for b in range(1, back + 1):
+        yrs = {k: v - b for k, v in yrs0.items()}
+        lab = str(yrs["enr"])
+        if lab in H["y"]: continue
+        try:
+            eap = eap_year(ids, yrs["eap"])
+            cols = {u: college_figures(u, yrs) for u in sorted(ids)}
+            d = {g: district_values([cols[u] for u in v["col"]], [eap.get(u, [None] * 4) for u in v["col"]])
+                 for g, v in dist.items()}
+            if sum(1 for x in d.values() if x[0]) < 30:
+                log(f"  IPEDS history {lab}: too few districts with data; skipped"); continue
+            H["y"][lab] = d; H["yrs"][lab] = yrs
+            out.append(f"IPEDS history: added {lab} (finance {yrs['fin']}, salaries {yrs['sal']})")
+            if not dry: save("ipeds_hist.json", H)        # save as we go; each year takes a while
+        except Exception as e:
+            log(f"  IPEDS history {lab}: {e}")
+    return out

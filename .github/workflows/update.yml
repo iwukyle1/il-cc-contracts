@@ -13,8 +13,8 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "What to refresh (comma-separated): ipeds, contracts"
-        default: "ipeds,contracts"
+        description: "What to refresh (comma-separated): ipeds, contracts, iccb, ipedshist, ielrb"
+        default: "ipeds,contracts,iccb,ipedshist,ielrb"
       districts:
         description: "Optional: only check contracts for these districts (district numbers like 524, comma-separated)"
         default: ""
@@ -51,7 +51,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "jobs=${{ github.event.inputs.jobs }}" >> "$GITHUB_OUTPUT"
           else
-            echo "jobs=ipeds,contracts" >> "$GITHUB_OUTPUT"
+            echo "jobs=ipeds,contracts,iccb,ipedshist,ielrb" >> "$GITHUB_OUTPUT"
           fi
       - name: Refresh data
         run: |
