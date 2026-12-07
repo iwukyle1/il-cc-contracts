@@ -1,5 +1,7 @@
 {
  "changes": [
+  "2026-12-07 Contracts: 2 new, 0 updated, 0 no longer posted",
+  "2026-12-07 Contracts: checked 39 districts; 27 have a contract on file (98 documents)",
   "2026-12-06 Contracts: 113 new, 0 updated, 7 no longer posted",
   "2026-12-06 Contracts: checked 39 districts; 27 have a contract on file (98 documents)",
   "2026-12-06 Contracts: 110 new, 0 updated, 5 no longer posted",
@@ -12,7 +14,7 @@
   "2026-12-06 Contracts: checked 39 districts; 12 have a contract on file (45 documents)",
   "2026-12-06 IPEDS figures updated (enrollment 2024, salaries 2024, staff 2023, tuition 2023, finance 2023) for 39 districts"
  ],
- "contracts_checked": "2026-12-06",
+ "contracts_checked": "2026-12-07",
  "contracts_found": 98,
  "districts_with_contracts": 27,
  "errors": [],
@@ -23,5 +25,5 @@
   "sal": 2024,
   "tui": 2023
  },
- "updated": "2026-12-06T15:39:13Z"
+ "updated": "2026-12-07T05:56:25Z"
 }
