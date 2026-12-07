@@ -181,7 +181,7 @@ def eap_year(ids, yr):
         log(f"  EAP{yr}: {e}")
         return {}
 
-def update_ipeds_hist(meta, dry=False, back=6):
+def update_ipeds_hist(meta, dry=False, back=6, minutes=40):
     """The same IPEDS figures for each of the last few years, so the site can show trends
     (enrollment, adjunct share, tuition, state/local/tuition revenue, salaries). Each year is fetched once."""
     cur = load("ipeds.json", {})
@@ -191,7 +191,10 @@ def update_ipeds_hist(meta, dry=False, back=6):
     ids = {u for d in dist.values() for u in d["col"]}
     H = load("ipeds_hist.json", {"k": KEYS, "y": {}, "yrs": {}})
     out = []
+    stop = time.time() + minutes * 60                     # leave time for the other jobs; the rest waits for next week
     for b in range(1, back + 1):
+        if time.time() > stop:
+            log("  IPEDS history: time budget used; the remaining years will be added next run"); break
         yrs = {k: v - b for k, v in yrs0.items()}
         lab = str(yrs["enr"])
         if lab in H["y"]: continue
