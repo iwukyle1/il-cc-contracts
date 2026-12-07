@@ -7,8 +7,9 @@ Jobs (each runs on its own; if one fails the others still run and the site keeps
   iccb        ICCB annual Salary Report: faculty pay range, president and top administrator pay, raises, benefits
   ipedshist   the IPEDS figures for each of the last few years (trends)
   ielrb       IELRB decisions, arbitration awards and posted final offers that name each college
+  news        news headlines about each college's misuse of money in the last 5 years
 
-Usage:  python scripts/update.py [--only ipeds,contracts,iccb,ipedshist,ielrb] [--districts 1704020,1733270]
+Usage:  python scripts/update.py [--only ipeds,contracts,iccb,ipedshist,ielrb,news] [--districts 1704020,1733270]
                                  [--dry-run]
 """
 import argparse, datetime as dt, sys, traceback
@@ -16,11 +17,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import load, log, save
-import contracts, iccb, ielrb, ipeds
+import contracts, iccb, ielrb, ipeds, news
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="ipeds,contracts,iccb,ipedshist,ielrb")
+    ap.add_argument("--only", default="ipeds,contracts,iccb,ipedshist,ielrb,news")
     ap.add_argument("--districts", default="", help="comma-separated district numbers (e.g. 524); only crawl these")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--workers", type=int, default=12)
@@ -36,6 +37,7 @@ def main():
         ("iccb", lambda: iccb.update_iccb(meta, a.dry_run)),
         ("ipedshist", lambda: ipeds.update_ipeds_hist(meta, a.dry_run)),
         ("ielrb", lambda: ielrb.update_ielrb(meta, a.dry_run, college=True)),
+        ("news", lambda: news.update_news(meta, a.dry_run, college=True)),
     ]
     for name, fn in jobs:
         if name not in only: continue
