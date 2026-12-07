@@ -1,5 +1,11 @@
 {
  "changes": [
+  "2026-12-07 IELRB: read 168 new documents; 29 matched to 10 districts",
+  "2026-12-07 ICCB salary report FY2022: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
+  "2026-12-07 ICCB salary report FY2023: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
+  "2026-12-07 ICCB salary report FY2024: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
+  "2026-12-07 ICCB salary report FY2025: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
+  "2026-12-07 ICCB salary report FY2026: 38 districts in Table 2, 39 in Table 16, 38 in Table 19",
   "2026-12-07 Contracts: 7 new, 0 updated, 0 no longer posted",
   "2026-12-07 Contracts: checked 2 districts; 28 have a contract on file (103 documents)",
   "2026-12-07 Contracts: 2 new, 0 updated, 0 no longer posted",
@@ -27,5 +33,5 @@
   "sal": 2024,
   "tui": 2023
  },
- "updated": "2026-12-07T15:51:39Z"
+ "updated": "2026-12-07T16:50:14Z"
 }
