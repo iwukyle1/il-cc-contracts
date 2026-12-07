@@ -60,9 +60,37 @@ def parse(pages):
             if g: res.setdefault(cur, {}).setdefault(g, v)
     return res
 
+def parse_t16(pages):
+    """Table 16, first page: salaries of the district executive officer (president), chief campus administrator,
+    chief finance officer and chief academic officer. Empty positions leave gaps, so each salary is placed
+    by its position on the line."""
+    out = {}
+    for p in pages:
+        if not re.search(r"\bTable 16\b", p) or "District Executive Officer" not in p or "(Continued)" in p[:1500]: continue
+        lines = p.splitlines()
+        hl = next((l for l in lines if l.count("Salary") >= 4), None)
+        if not hl: continue
+        anc = [m.start() for m in re.finditer("Salary", hl)][:4]
+        for l in lines:
+            m = re.match(r"\s*(5\d\d)\s", l)
+            if not m: continue
+            toks = [(t.start(), float(re.sub(r"[^\d]", "", t.group(0)))) for t in re.finditer(r"\$?\s?\d{2,3},\d{3}", l)]
+            v = [None] * 4
+            for i, (pos, val) in enumerate(toks):
+                if i == 0 and pos < (anc[0] + anc[1]) / 2: k = 0
+                else: k = min(range(1, 4), key=lambda j: abs(pos - anc[j]))
+                if v[k] is None: v[k] = val
+            out[m.group(1)] = v
+        break
+    return out
+
 def update_iccb(meta, dry=False, years=5):
     from pypdf import PdfReader
     S = load("iccb.json", {"y": {}, "src": {}})
+    for y, t in S["y"].items():                      # add the administrator table to years read before it existed
+        f = DATA / "text" / "iccb" / f"salaryrpt{int(y) % 100:02d}.txt"
+        if "adm" not in t and f.exists():
+            t["adm"] = parse_t16(f.read_text(encoding="utf-8").split("\n\f\n"))
     today = dt.date.today()
     newest = today.year + (1 if today.month >= 7 else 0)
     out = []
@@ -82,10 +110,11 @@ def update_iccb(meta, dry=False, years=5):
         (DATA / "text" / "iccb" / f"salaryrpt{fy % 100:02d}.txt").write_text(
             "\n\f\n".join(pages), encoding="utf-8")
         t = parse(pages)
+        t["adm"] = parse_t16(pages)
         n = len(t.get("t2", {}))
         S["y"][str(fy)] = t; S["src"][str(fy)] = u
         out.append(f"ICCB salary report FY{fy}: {n} districts in Table 2, {len(t.get('t16', {}))} in Table 16, "
                    f"{len(t.get('t19', {}))} in Table 19")
-    if out and not dry:
+    if not dry:
         save("iccb.json", S)
     return out
