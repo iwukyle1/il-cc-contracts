@@ -512,6 +512,12 @@ function ccTrendHtml(g) {
     <div class="tscroll"><table class="trend"><thead><tr><th>Year</th><th>FTE students</th><th>% faculty part time</th><th>Avg. FT faculty salary</th><th>Tuition &amp; fees</th><th>Tuition revenue</th><th>Property taxes</th><th>State funding</th><th>Net position</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">Each row uses that year’s IPEDS surveys (finance figures are for the fiscal year ending the next June). Look for revenue rising faster than spending on faculty, or a growing share of part-time faculty.</p></div>`;
 }
+function goodNewsHtml(g) {
+  const r = NEWS.p?.[g]; if (!r?.length) return "";
+  const li = r.map(x => `<li>${esc(x[0]||"")} \u00b7 <a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[1])}</a>${x[2]?` \u00b7 <i>${esc(x[2])}</i>`:""}</li>`).join("");
+  return `<div class="sec"><h3>In the news: staff recognized <small>last 5 years</small></h3><ul class="plain">${li}</ul>
+    <p class="note">Good news about the people who work here \u2014 teachers, support staff and other union members who won awards, were honored or recognized \u2014 found by an automatic news search of this college in all news and in Illinois outlets like Patch, the Tribune, Sun-Times, Daily Herald, WGN and the Pantagraph. Worth citing at the table: the board\u2019s own staff are why the college earns recognition. Read each story before using it. Searched about once a month.</p></div>`;
+}
 function newsHtml(g) {
   const r = NEWS.d?.[g]; if (!r?.length) return "";
   const li = r.map(x => `<li>${esc(x[0]||"")} · <a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[1])}</a>${x[2]?` · <i>${esc(x[2])}</i>`:""}</li>`).join("");
@@ -559,6 +565,7 @@ function card(g) {
     <div class="sec"><h3>Money <small>${y.fin?`fiscal ${y.fin}`:""}</small></h3><div class="stats">${m.join("")}</div></div>
     ${ccTrendHtml(g)}
     ${newsHtml(g)}
+    ${goodNewsHtml(g)}
     ${ielrbHtml(g)}
   </article>`;
 }
