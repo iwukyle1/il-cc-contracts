@@ -239,15 +239,15 @@ const REPO = (() => { const h=location.hostname, p=location.pathname.split("/").
   return h.endsWith(".github.io") && p.length ? h.split(".")[0]+"/"+p[0] : "iwukyle1/il-cc-contracts"; })();
 const UNIT_ORDER = ["Full-time faculty","Adjunct faculty","Professional & technical staff","Support staff","Custodial & maintenance","Police & security","Other / not sure","Administrator"];
 const RANKS = [["sal1","Professor"],["sal2","Associate professor"],["sal3","Assistant professor"],["sal4","Instructor"],["sal5","Lecturer"],["sal6","No academic rank"]];
-let D, IP, K, CON, CHG, META, ICC, IPH, IEL, MED = {}, sel = [];
+let D, IP, K, CON, CHG, META, ICC, IPH, IEL, NEWS, MED = {}, sel = [];
 const now = new Date(), syEnd = now.getMonth() >= 6 ? now.getFullYear()+1 : now.getFullYear();
 
 async function j(u, d) { try { const r = await fetch(u, {cache:"no-cache"}); if(!r.ok) throw 0; return await r.json(); } catch { return d; } }
 
 async function boot() {
-  [D, IP, CON, CHG, META, ICC, IPH, IEL] = await Promise.all([j("data/districts.json",{}), j("data/ipeds.json",{k:[],d:{}}),
+  [D, IP, CON, CHG, META, ICC, IPH, IEL, NEWS] = await Promise.all([j("data/districts.json",{}), j("data/ipeds.json",{k:[],d:{}}),
     j("data/contracts.json",{d:{}}), j("data/changes.json",[]), j("data/meta.json",{}),
-    j("data/iccb.json",{y:{}}), j("data/ipeds_hist.json",{y:{}}), j("data/ielrb.json",{d:{}})]);
+    j("data/iccb.json",{y:{}}), j("data/ipeds_hist.json",{y:{}}), j("data/ielrb.json",{d:{}}), j("data/news.json",{d:{}})]);
   K = Object.fromEntries((IP.k||[]).map((k,i)=>[k,i]));
   for (const k of Object.keys(K)) {
     const vs = Object.values(IP.d).map(r=>r[K[k]]).filter(v=>v!=null).sort((a,b)=>a-b);
@@ -512,6 +512,12 @@ function ccTrendHtml(g) {
     <div class="tscroll"><table class="trend"><thead><tr><th>Year</th><th>FTE students</th><th>% faculty part time</th><th>Avg. FT faculty salary</th><th>Tuition &amp; fees</th><th>Tuition revenue</th><th>Property taxes</th><th>State funding</th><th>Net position</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">Each row uses that year’s IPEDS surveys (finance figures are for the fiscal year ending the next June). Look for revenue rising faster than spending on faculty, or a growing share of part-time faculty.</p></div>`;
 }
+function newsHtml(g) {
+  const r = NEWS.d?.[g]; if (!r?.length) return "";
+  const li = r.map(x => `<li>${esc(x[0]||"")} · <a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[1])}</a>${x[2]?` · <i>${esc(x[2])}</i>`:""}</li>`).join("");
+  return `<div class="sec"><h3>In the news: spending problems <small>last 5 years</small></h3><ul class="plain">${li}</ul>
+    <p class="note">Headlines found by an automatic news search for this college together with words like embezzlement, misspent, fraud, theft, audit or investigation. Some may be about something else or about allegations that were later dropped — read each story before using it. Searched about once a month.</p></div>`;
+}
 function ielrbHtml(g) {
   const r = IEL.d?.[g];
   const emma = `<a href="https://emma.msrb.org/" target="_blank" rel="noopener">Bonds, credit ratings &amp; audited financial statements filed with investors (EMMA) ↗</a> — search for the college’s name.`;
@@ -552,6 +558,7 @@ function card(g) {
     ${iccbHtml(g)}
     <div class="sec"><h3>Money <small>${y.fin?`fiscal ${y.fin}`:""}</small></h3><div class="stats">${m.join("")}</div></div>
     ${ccTrendHtml(g)}
+    ${newsHtml(g)}
     ${ielrbHtml(g)}
   </article>`;
 }
