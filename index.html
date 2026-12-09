@@ -147,13 +147,46 @@ footer p{margin:6px 0;max-width:90ch}
 .ranks td{padding:6px 0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .ranks td:first-child{text-align:left;position:static;min-width:0;background:none}
 .colleges{font-size:14px;margin:6px 0 0;padding-left:18px;color:var(--mute)}
+
+/* ---- readability: section headings, collapsible sections, summary box, jump menu, home shortcuts ---- */
+.sec h3{font-size:17px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:700;margin:0 0 6px}
+.sec h3[role=button]{cursor:pointer;user-select:none}
+.sec h3[role=button]::before{content:"▾";display:inline-block;width:1.1em;color:var(--mute);transition:transform .15s}
+.sec.col h3[role=button]::before{transform:rotate(-90deg)}
+.sec.col > :not(h3){display:none!important}
+.sec .lead{margin:0 0 10px;color:var(--mute);font-size:14.5px}
+.glance{background:color-mix(in srgb,var(--acc) 7%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:12px;padding:14px 18px;margin:16px 0 6px}
+.glance h3{font-size:17px;margin:0 0 6px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.glance ul{margin:0;padding-left:20px}.glance li{margin:5px 0;line-height:1.45}
+.glance a{color:inherit;text-decoration:none}.glance a:hover{text-decoration:underline}.glance a::after{content:" ›";color:var(--mute)}
+.jump{position:sticky;top:0;z-index:5;background:var(--card);display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 0;margin:6px 0 0;border-bottom:1px solid var(--line)}
+.jump a,.jump button{font:600 13px "Public Sans",system-ui,sans-serif;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);text-decoration:none;cursor:pointer;white-space:nowrap}
+.jump a:hover,.jump button:hover{border-color:var(--ink)}
+.jump .lbl{font-size:13px;color:var(--mute);margin-right:2px}
+.tabs button{flex-shrink:0}
+.start{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0 6px}
+.start button{font:inherit;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;line-height:1.35}
+.start button b{display:block;font-size:16px;margin-bottom:3px}
+.start button span{color:var(--mute);font-size:14px}
+.start button:hover{border-color:var(--ink)}
+details.panel > summary{list-style:none;cursor:pointer}
+details.panel > summary::-webkit-details-marker{display:none}
+details.panel > summary h2{display:inline;margin:0}
+details.panel > summary h2::before{content:"▸ ";color:var(--mute)}
+details.panel[open] > summary h2::before{content:"▾ "}
+details.panel > summary .sumd{display:block;color:var(--mute);font-size:14.5px;margin:4px 0 0 1.2em}
+details.panel[open] > summary{margin-bottom:12px}
+#toTop{position:fixed;right:16px;bottom:16px;z-index:20;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 14px;font:600 14px "Public Sans",system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.12);cursor:pointer}
+@media print{.jump,#toTop,.start{display:none!important}.sec.col > :not(h3){display:revert!important}}
+.sec h3{justify-content:flex-start}.sec h3 small{margin-left:auto}
+@media(max-width:640px){.jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.jump>*{flex-shrink:0}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <p class="kick">Illinois community colleges · public records</p>
 <h1>Community College Contract Finder</h1>
-<p class="sub">Look up any of Illinois’s 39 community college districts (48 colleges) to get its posted union contracts, its full-time and part-time faculty, faculty salaries by rank, tuition and finances. Add several districts to compare them side by side.</p>
+<p class="sub">Look up any of Illinois’s 39 community college districts (48 colleges) to see its union contracts, faculty pay and raises, how much teaching is done by adjuncts, tuition and finances — and how it compares with other colleges. Built for union members and bargaining teams; everything comes from public records.</p>
 
 <div class="find">
   <label for="q">Search for a community college</label>
@@ -196,13 +229,21 @@ footer p{margin:6px 0;max-width:90ch}
 </div>
 
 <div class="intro" id="intro">
-  <div class="panel wide">
-    <h2>Bargaining calendar: contracts that expire soon</h2>
+  <div class="panel wide" style="background:none;border:0;padding:0">
+    <h2 style="font-size:20px">What do you want to do?</h2>
+    <div class="start">
+      <button type="button" onclick="document.getElementById('q').focus();window.scrollTo({top:0,behavior:'smooth'})"><b>Look up a college</b><span>Contracts, faculty pay, adjuncts and finances for one district</span></button>
+      <button type="button" onclick="openPanel('pn-cal')"><b>See who’s bargaining</b><span>Contracts that expire soon, by employee group</span></button>
+      <button type="button" onclick="openPanel('pn-feed')"><b>What’s new</b><span>Contracts recently posted or updated</span></button>
+      <button type="button" onclick="document.getElementById('q').focus();window.scrollTo({top:0,behavior:'smooth'})"><b>Compare colleges</b><span>Pick two or more, then open the Compare tab</span></button>
+    </div>
+  </div>
+  <details class="panel wide" id="pn-cal"><summary><h2>Bargaining calendar: contracts that expire soon</h2><span class="sumd">Which colleges are bargaining now or next — filter by when and by employee group.</span></summary>
     <div class="filters"><select id="calWhen" aria-label="When"></select><select id="calUnit" aria-label="Employee group"></select></div>
     <p class="note" id="calN" style="margin:0 0 8px"></p>
     <ul class="cal" id="cal"></ul>
-  </div>
-  <div class="panel">
+  </details>
+  <div class="panel" id="pn-feed">
     <h2>Recently posted or updated contracts</h2>
     <ul class="feed" id="feed"><li>Loading…</li></ul>
     <p class="note"><a href="data/feed.xml">Follow these changes in a feed reader (RSS/Atom)</a></p>
@@ -415,6 +456,7 @@ function render() {
   document.title = sel.length ? sel.map(g=>D[g].n).slice(0,3).join(", ") + " — Contract Finder" : "Illinois Community College Contract Finder";
   if (!sel.length) return;
   $("#cards").innerHTML = sel.map(card).join("");
+  enhanceCards();
   compare();
   if (!$("#p-lang").hidden) langChips();
   if (!$("#p-terms").hidden) keyTerms();
@@ -550,12 +592,13 @@ function card(g) {
   m.push(stat("Tuition & fee revenue", bigMoney(ip(g,"tuitrev")), "per year, before aid"));
   m.push(stat("Net position (reserves and assets, less debts)", bigMoney(ip(g,"netpos")), ip(g,"netpospct")!=null?`${pct(ip(g,"netpospct"))} of a year’s spending`:""));
   const multi = v.col.length>1 ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Each of the ${v.col.length} colleges</summary>${v.col.map((u,i)=>{ const r=IP.col?.[u]; if(!r) return ""; return `<div style="margin-top:12px"><b>${esc(v.cn[i])}</b>${facultyHtml(g,r)}<p class="note">${fmt(ip(g,"hc",r))} students · average full-time faculty salary ${money(ip(g,"sal",r))}</p></div>`; }).join("")}</details>` : "";
-  return `<article class="card" aria-label="${esc(v.n)}">
+  return `<article class="card" data-g="${g}" aria-label="${esc(v.n)}">
     <header><h2>${esc(v.n)}</h2>
       <p class="meta">${esc([`Community College District ${g}`, v.c?`${v.c} County`:"", v.e?`${fmt(v.e)} students`:"", ip(g,"fte")?`${fmt(ip(g,"fte"))} full-time equivalent`:""].filter(Boolean).join(" · "))}</p>
       ${v.col.length>1?`<ul class="colleges">${v.cn.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
       <div class="links">${nav}${w?`<a class="btn" href="${esc(w)}" target="_blank" rel="noopener">College website ↗</a>`:""}</div>
     </header>
+    ${glanceHtml(g)}
     ${contractsHtml(g)}
     <div class="sec"><h3>Faculty <small>${y.eap?`staff counts fall ${y.eap}`:""}</small></h3><div class="rows">${facultyHtml(g)}</div>
       <div class="stats" style="margin-top:12px">${s.join("")}</div>${multi}</div>
@@ -691,6 +734,86 @@ function feed() {
     : `<li style="color:var(--mute)">The first weekly check hasn’t run yet. New and updated contracts will be listed here.</li>`;
   $("#feed").querySelectorAll("button").forEach(b=>b.onclick=()=>add(b.dataset.g,true));
 }
+// ---------------------------------------------------------------- readability: summary box, jump menu, collapsible sections
+const SECS = [
+  ["Union contracts", "contracts", "Contracts", "The contracts this college district posts online for each employee group, and when they expire.", 1],
+  ["Faculty", "faculty", "Faculty", "How many faculty teach full time and how many part time (adjunct), and students per faculty member.", 1],
+  ["Full-time faculty salary by rank", "ranks", "Salary by rank", "Average full-time faculty pay by academic rank, from federal (IPEDS) reports.", 0],
+  ["Pay and raises", "pay", "Pay and raises", "Faculty and administrator pay and raises from the Illinois Community College Board’s yearly salary report.", 1],
+  ["Money", "money", "Money", "Tuition, spending per student, where the money comes from, and reserves (net position).", 1],
+  ["Trends", "trends", "Trends", "How enrollment, part-time faculty, pay, tuition and funding changed over recent years.", 0],
+  ["In the news: spending", "news", "News", "", 0],
+  ["In the news: staff", "goodnews", "Good news", "", 0],
+  ["Labor board", "ielrb", "Labor board", "Cases before the Illinois Educational Labor Relations Board that name this college.", 0],
+];
+const secFor = title => SECS.find(x => title.toLowerCase().startsWith(x[0].toLowerCase()));
+const ord = n => n + (n%100>=11&&n%100<=13 ? "th" : ["th","st","nd","rd"][n%10] || "th");
+function secToggle(el, open) { el.classList.toggle("col", !open); const h = el.querySelector(":scope > h3"); if (h) h.setAttribute("aria-expanded", open); }
+function openSec(id) { const el = document.getElementById(id); if (!el) return; secToggle(el, true); el.scrollIntoView({behavior:"smooth", block:"start"}); }
+function enhanceCards() {
+  document.querySelectorAll("#cards article.card").forEach(card => {
+    const g = card.dataset.g || "";
+    const menu = [];
+    card.querySelectorAll(":scope > .sec").forEach(sec => {
+      const h = sec.querySelector(":scope > h3"); if (!h) return;
+      const title = (h.childNodes[0]?.textContent || h.textContent).trim(), m = secFor(title);
+      const key = m ? m[1] : title.toLowerCase().replace(/[^a-z]+/g, "-").slice(0, 24);
+      sec.id = `s-${g}-${key}`; sec.style.scrollMarginTop = "110px";
+      h.setAttribute("role", "button"); h.tabIndex = 0;
+      h.onclick = e => { if (e.target.closest("a,button")) return; secToggle(sec, sec.classList.contains("col")); };
+      h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); h.onclick(e); } };
+      if (m && m[3] && !sec.querySelector(":scope > .lead")) h.insertAdjacentHTML("afterend", `<p class="lead">${m[3]}</p>`);
+      secToggle(sec, m ? !!m[4] : true);
+      menu.push([sec.id, m ? m[2] : title]);
+    });
+    if (menu.length > 3 && !card.querySelector(".jump")) {
+      const nav = `<nav class="jump" aria-label="Sections"><span class="lbl">Jump to:</span>${menu.map(([id, l]) => `<a href="#${id}" data-sec="${id}">${esc(l)}</a>`).join("")}
+        <button type="button" data-all="1">Open all</button><button type="button" data-all="0">Close all</button></nav>`;
+      (card.querySelector(".glance") || card.querySelector("header")).insertAdjacentHTML("afterend", nav);
+    }
+  });
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-sec]"); if (a) { e.preventDefault(); openSec(a.dataset.sec); return; }
+  const b = e.target.closest(".jump [data-all]");
+  if (b) b.closest("article").querySelectorAll(":scope > .sec").forEach(s => secToggle(s, b.dataset.all === "1"));
+});
+// rank among all 39 districts (1 = highest)
+function rankOf(g, get, low=false) {
+  const vs = Object.keys(D).map(x => [x, get(x)]).filter(([,v]) => typeof v === "number").sort((a,b) => low ? a[1]-b[1] : b[1]-a[1]);
+  const i = vs.findIndex(([x]) => x === g); return i < 0 ? null : [i+1, vs.length];
+}
+function glanceHtml(g) {
+  const out = [], link = (key, txt) => `<a href="#s-${g}-${key}" data-sec="s-${g}-${key}">${txt}</a>`;
+  const docs = (CON.d?.[g]?.docs || []).filter(d => !d.gone && d.k === "cba" && d.y), byUnit = {};
+  for (const d of docs) if (!byUnit[d.unit] || d.y[1] > byUnit[d.unit].y[1]) byUnit[d.unit] = d;
+  const units = Object.values(byUnit);
+  if (units.length) {
+    const f = byUnit["Full-time faculty"];
+    let s = f ? `The full-time faculty contract runs ${f.y[0]}–${f.y[1]}` : `${units.length} union contract${units.length>1?"s":""} posted`;
+    const due = units.filter(d => d.y[1] === syEnd), old = units.filter(d => d.y[1] < syEnd);
+    if (due.length) s += `; ${due.map(d => (d.unit||"contract").toLowerCase()).join(", ")} ${due.length>1?"expire":"expires"} this school year — <b>bargaining year</b>`;
+    if (old.length) s += `; the newest posted ${old.map(d => `${(d.unit||"contract").toLowerCase()} contract ended ${d.y[1]}`).join(", ")}`;
+    out.push(link("contracts", s + "."));
+  } else out.push("No union contracts found on the college’s website — they can be requested under the Freedom of Information Act.");
+  const av = iv("i_avg", g), rk = rankOf(g, x => iv("i_avg", x));
+  if (av != null && rk) out.push(link("pay", `Average full-time faculty salary: <b>${money(av)}</b>, ${ord(rk[0])} of ${rk[1]} districts${MED.i_avg!=null?` (state median ${money(MED.i_avg)})`:""}.`));
+  const rf = iv("i_rfac", g), ra = iv("i_radm", g);
+  if (rf != null && ra != null) out.push(link("pay", `This year’s raise: <b>${fmt(rf,1)}%</b> for faculty vs. <b>${fmt(ra,1)}%</b> for administrators${ra > rf + 0.25 ? " — administrators got more" : rf > ra + 0.25 ? " — faculty got more" : ""}.`));
+  const pt = iv("i_pt", g), rp = rankOf(g, x => iv("i_pt", x));
+  if (pt != null && rp) out.push(link("pay", `Adjunct pay: <b>${money(pt)}</b> per credit hour, ${ord(rp[0])} of ${rp[1]}.`));
+  const pp = ip(g, "ptpct");
+  if (pp != null) out.push(link("faculty", `<b>${fmt(pp,0)}%</b> of faculty teach part time${MED.ptpct!=null?` (state median ${fmt(MED.ptpct,0)}%)`:""}.`));
+  const np = ip(g, "netpospct");
+  if (np != null) out.push(link("money", `Net position (reserves and assets, less debts) equals <b>${fmt(np,0)}%</b> of a year’s spending${MED.netpospct!=null?` (state median ${fmt(MED.netpospct,0)}%)`:""}.`));
+  const nw = (NEWS?.d?.[g]||[]).length, gd = (NEWS?.p?.[g]||[]).length;
+  if (nw || gd) out.push([gd ? link("goodnews", `${gd} news stor${gd>1?"ies":"y"} recognizing staff`) : "", nw ? link("news", `${nw} stor${nw>1?"ies":"y"} about spending problems`) : ""].filter(Boolean).join(" · ") + ".");
+  return out.length ? `<div class="glance"><h3>At a glance</h3><ul>${out.map(x => `<li>${x}</li>`).join("")}</ul></div>` : "";
+}
+function openPanel(id) { const el = document.getElementById(id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({behavior:"smooth", block:"start"}); }
+(() => { const b = document.createElement("button"); b.id = "toTop"; b.type = "button"; b.textContent = "↑ Top"; b.hidden = true;
+  b.onclick = () => window.scrollTo({top:0, behavior:"smooth"}); document.body.appendChild(b);
+  addEventListener("scroll", () => { b.hidden = scrollY < 900; }, {passive:true}); })();
 boot();
 </script>
 </body>
