@@ -789,11 +789,14 @@ function glanceHtml(g) {
   for (const d of docs) if (!byUnit[d.unit] || d.y[1] > byUnit[d.unit].y[1]) byUnit[d.unit] = d;
   const units = Object.values(byUnit);
   if (units.length) {
-    const f = byUnit["Full-time faculty"];
-    let s = f ? `The full-time faculty contract runs ${f.y[0]}–${f.y[1]}` : `${units.length} union contract${units.length>1?"s":""} posted`;
-    const due = units.filter(d => d.y[1] === syEnd), old = units.filter(d => d.y[1] < syEnd);
-    if (due.length) s += `; ${due.map(d => (d.unit||"contract").toLowerCase()).join(", ")} ${due.length>1?"expire":"expires"} this school year — <b>bargaining year</b>`;
-    if (old.length) s += `; the newest posted ${old.map(d => `${(d.unit||"contract").toLowerCase()} contract ended ${d.y[1]}`).join(", ")}`;
+    const f = byUnit["Full-time faculty"], rest = units.filter(d => d !== f), lc = d => (d.unit||"contract").toLowerCase();
+    let s = !f ? `${units.length} union contract${units.length>1?"s":""} posted`
+      : f.y[1] < syEnd ? `The newest posted full-time faculty contract (${f.y[0]}–${f.y[1]}) has expired — a newer one may not be posted yet`
+      : f.y[1] === syEnd ? `The full-time faculty contract (${f.y[0]}–${f.y[1]}) expires this school year — <b>bargaining year</b>`
+      : `The full-time faculty contract runs ${f.y[0]}–${f.y[1]}`;
+    const due = rest.filter(d => d.y[1] === syEnd), old = rest.filter(d => d.y[1] < syEnd);
+    if (due.length) s += `; ${due.map(lc).join(", ")} ${due.length>1?"expire":"expires"} this school year — <b>bargaining year</b>`;
+    if (old.length) s += `; the posted ${old.map(d => `${lc(d)} contract ended ${d.y[1]}`).join(", ")}`;
     out.push(link("contracts", s + "."));
   } else out.push("No union contracts found on the college’s website — they can be requested under the Freedom of Information Act.");
   const av = iv("i_avg", g), rk = rankOf(g, x => iv("i_avg", x));
